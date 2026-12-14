@@ -1,0 +1,27 @@
+# Inventory Tracker (CS 360: Mobile Architect and Programming)
+
+Inventory Tracker is an Android app, written in Java in Android Studio, for tracking supplies and sending alerts when stock runs low. This repository holds the finished Project Three app (`Goodykoontz_InventoryApp_Project3.zip`), which builds on the UI I designed in Project Two, and the launch plan for the app (`Goodykoontz_InventoryApp_LaunchPlan.docx`).
+
+## Requirements, goals and user needs
+
+The app needed to let a user log in or create an account, store inventory in a persistent SQLite database, show every item in a grid, and let users add, update and delete items. It also needed to ask for permission to send SMS alerts and keep working if the user said no. I built it around the needs of a small farm like Harder Mushrooms, where I work. Running out of spawn, substrate or packaging can hold up a whole week of production. The people who notice an item is running low are usually not the people who place the orders, so the app needed to make counts quick to update and get the word to the right person automatically.
+
+## Screens, features and user-centered design
+
+The app has four screens. A login screen handles both logging in and creating an account. The inventory grid is the hub, with category filters, a quantity column and + and − buttons on every row. The Add/Edit Item screen holds the item's details, and the Alert Settings screen controls who gets alerts and how. I kept users in mind by putting the most common task, changing a count, right on the grid, so it takes one tap instead of opening another screen. Red is only used for stock warnings, so low and out-of-stock items stand out at a glance. Deleting asks for confirmation, and an Undo appears on stock changes so a mistaken tap is easy to fix. The app also has manager and staff roles. Staff can only update counts, while managers can add and delete items and change alert settings, which matches how a real crew divides that work. I think the designs worked because each screen has one clear job, and none of the everyday tasks are more than a tap or two away.
+
+## Approach to coding
+
+I built the app in layers. In Project Two I made the full UI with temporary in-memory data classes standing in for the database, so I could test every screen and flow before any database code existed. In Project Three I replaced those classes with a single `DatabaseHelper` (SQLiteOpenHelper) with users, items and recipients tables, and pointed each screen at it. Because the screens already talked to one data layer, the swap touched only a few methods instead of the whole app. I kept classes small and focused: `PasswordHasher` handles salted password hashing, `AlertNotifier` handles alert settings and sending texts, and the adapters only display rows. I also used consistent naming, with component IDs following a "type, then purpose" pattern such as `buttonLogin` and `textItemQuantity`. Building the UI first against stand-in data and keeping data access behind one class is something I'll use again, because it lets the design be tested early and makes the storage easy to change later.
+
+## Testing
+
+I tested on the Android Emulator (API 37) with a step-by-step plan that covered every rubric requirement and checked each step with a screenshot. For login, I tested logging in with no account, creating an account, entering a wrong password and choosing a duplicate username. For the database, I added, edited, adjusted and deleted items, then closed the app completely and reopened it to confirm the data was still there. For SMS, I tested both outcomes. With permission allowed, alerts went to a text recipient at the emulator's own number. With permission denied, including after revoking it in system settings, alerts stayed in the app and nothing crashed. I also logged in as a staff account to make sure manager-only controls were hidden, and tried removing the last manager to confirm the app blocks it. This process matters because many bugs only show up in a specific order of actions or permission states. Testing the deny path is what confirmed the app keeps working without SMS, which a quick test of the "allow" path would never have shown.
+
+## Where I had to innovate
+
+The biggest challenge was SMS. The emulator's Messages app wanted a Google sign-in, so I couldn't check texts that way. Instead I had the app report how many texts it sent in its alert messages, which proved the texts went out without needing another app. While writing the launch plan, I also found that Google Play only lets an app use the SEND_SMS permission if it's the phone's default texting app. To get through store review, the release version would need to send alerts from a server instead, which removes the permission entirely. I also made the first account created the manager, so a brand-new install always has someone who can set up the inventory, and the app won't let the last manager be removed.
+
+## Where I was most successful
+
+I think the SMS permission flow is the strongest part of the app. It only asks for permission when a manager turns on text alerts, and it explains why first if the user has said no before. It rechecks the permission every time the settings screen opens, in case it was changed in system settings, and the rest of the app works the same whether texts are allowed or not. It shows that I can handle runtime permissions the way Android expects while keeping the user in control.
